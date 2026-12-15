@@ -1,90 +1,86 @@
-# Agenda++ — Task Manager & Libretto Universitario
+English | [Italiano](README.it.md)
 
-[![C++17](https://img.shields.io/badge/C%2B%2B-17-blue.svg?logo=c%2B%2B)](https://en.wikipedia.org/wiki/C%2B%2B17)
-[![Qt Framework](https://img.shields.io/badge/Qt-Framework-41CD52.svg?logo=qt)](https://www.qt.io/)
+# Agenda++
+
+[![C++17](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](https://en.wikipedia.org/wiki/C%2B%2B17)
+[![Qt](https://img.shields.io/badge/Qt-5%20%7C%206-41CD52.svg)](https://www.qt.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Applicazione desktop per la gestione di impegni quotidiani e la pianificazione della carriera accademica.  
-Sviluppata in **C++** con interfaccia grafica in **Qt Widgets**, implementando i principali principi della programmazione orientata agli oggetti (OOP) e design pattern architetturali.
+Desktop task manager and university academic record tracker written in C++17 with Qt Widgets.  
+Developed for the Object-Oriented Programming course (*Programmazione ad Oggetti*, BSc in Computer Science, University of Padua).
 
-Progetto didattico realizzato per il corso di **Programmazione ad Oggetti** (Corso di Laurea in Informatica, Università degli Studi di Padova).
+## Overview
 
----
+Agenda++ organizes daily activities alongside university exam tracking:
 
-## 👥 Autore
+- **Activity management:** supports appointments, deadlines with subtasks, university exams, and recurring sports sessions, each with priority levels, tags, completion status, and polymorphic urgency rules.
+- **Multiple views:** list view (`VistaElenco`), monthly/daily calendar view (`VistaCalendario`), activity detail and edit panels (`VistaDettaglio`, `VistaEdit`), and academic record view (`VistaLibretto`).
+- **Academic record (`Libretto`):** tracks passed, failed, and upcoming exams, computing completed and remaining CFU credits, weighted average, and expected graduation score.
+- **Filtering and persistence:** supports conjunctive multi-criteria filtering and JSON import/export (`data/test_agenda.json` provides a sample dataset).
 
-* **Francesco Mazzurana** — [GitHub](https://github.com/MaZzU05)
+## Architecture
 
----
+The codebase keeps the domain model (`modello/`) independent from the presentation layer (`gui/`):
 
-## 🏛️ Architettura e Design Pattern
+- **Activity hierarchy:** `Attivita` is the abstract base class extended by `Appuntamento` (venue, in-person flag, participants), `Scadenza` (advance notice days, checklist of `SottoTask` items), `Esame` (CFU credits, grade, honors, venue, instructors), and `Sport` (venue, start date, weekly recurrence via `Qt::DayOfWeek`).
+- **Visitor pattern:** `ActivityVisitorInterface` and `ConstActivityVisitorInterface` separate type-specific operations from the domain hierarchy. They are implemented by `CardActivityVisitor` and `CardEditActivityVisitor` for dynamic widget/form creation, and by `JsonSaverVisitor` for JSON serialization.
+- **Observer pattern:** `Gestore` owns the activity collection and active filter state, notifying registered `GestoreObserverInterface` views (`VistaElenco`, `VistaCalendario`, `VistaLibretto`, `BarraLateraleWidget`) whenever data changes.
+- **Composite filters:** `AbstractFilter` defines the predicate interface, while `FiltroCongiuntivo` combines concrete filters (`FiltroNome`, `FiltroData`, `FiltroMeseAnno`, `FiltroAnno`, `FiltroAnnoCreazione`, `FiltroPriorita`, `FiltroTag`, `FiltroTipo`, `FiltroCompletate`, `FiltroUrgente`) under logical AND.
 
-Il software adotta una rigida separazione dei livelli tra logica di business (`modello/`) e interfaccia utente (`gui/`):
-
-### 1. Gerarchia Polimorfa delle Attività
-Una classe base astratta `Attivita` da cui derivano le entità specializzate dell'agenda:
-* `Appuntamento`: Impegni con data, fascia oraria e luogo.
-* `Scadenza`: Compiti con data limite e stato di completamento.
-* `Esame`: Valutazioni universitarie collegate ai CFU e al calcolo delle medie del `Libretto` accademico.
-* `Sport`: Sessioni di allenamento con tracciamento temporale e tipologia.
-
-### 2. Visitor Pattern
-Utilizzato per estendere le operazioni sulle attività polimorfe senza alterarne la gerarchia:
-* **Rendering Grafico (`CardActivityVisitor`, `CardEditActivityVisitor`):** Costruisce dinamicamente le relative card visive e le maschere di modifica per ogni tipo di attività.
-* **Persistenza Dati (`JsonSaverVisitor`):** Serializza le entità in formato JSON senza legare la logica di I/O alle classi di dominio.
-
-### 3. Observer Pattern
-Il `Gestore` centrale funge da soggetto osservato e notifica le viste registrate (`GestoreObserverInterface`) a ogni aggiunta, modifica, cancellazione o caricamento di dati.
-
-### 4. Strategy / Composite nei Filtri
-Motore di ricerca basato sull'interfaccia `AbstractFilter`, che include filtri per data, tag, priorità, nome, anno e filtri combinabili tramite `FiltroCongiuntivo`.
-
----
-
-## 📂 Struttura del Repository
+## Repository Structure
 
 ```text
-AgendaPlusPlus/
-├── docs/
-│   └── Relazione.pdf          # Relazione tecnica di progetto
+.
+├── Agenda++.pro                  # QMake project configuration
+├── LICENSE                       # MIT License
+├── README.md                     # Documentation (English)
+├── README.it.md                  # Documentation (Italian)
+├── main.cpp                      # Application entry point
+├── resources.qrc                 # Qt resource manifest (icons and QSS stylesheet)
 ├── data/
-│   └── test_agenda.json       # Dataset di esempio pronto all'uso
+│   └── test_agenda.json          # Sample dataset
+├── docs/
+│   └── Relazione_Pao_Mazzurana.pdf  # Project technical report (Italian)
 ├── gui/
-│   ├── Card/                  # Widget e visitor per le card delle attività
-│   ├── assets/                # Icone grafiche e foglio di stile stile.qss
-│   └── ...                    # Viste (Calendario, Elenco, Libretto, Edit)
-├── modello/
-│   ├── Filtri/                # Filtri di ricerca polimorfi e congiuntivi
-│   └── ...                    # Entità (Attivita, Gestore, Libretto, Visitor)
-├── Agenda++.pro               # File di configurazione QMake per Qt Creator
-├── resources.qrc              # File di risorse compilato di Qt
-└── README.md
+│   ├── Card/                     # Activity display/edit cards and UI visitors
+│   ├── assets/                   # Icons and stile.qss stylesheet
+│   └── ...                       # MainWindow and view widgets
+└── modello/
+    ├── Filtri/                   # AbstractFilter, FiltroCongiuntivo, and concrete filters
+    └── ...                       # Domain entities, Gestore, Libretto, Visitor interfaces
 ```
-## 🚀 Istruzioni per la Compilazione ed Esecuzione
 
-### Prerequisiti
-* Compilatore compatibile **C++17** (`clang++` o `g++`)
-* **Qt 5** o **Qt 6** (moduli: `core`, `gui`, `widgets`)
-* **Qt Creator** (raccomandato) oppure tool da terminale (`qmake`, `make`)
+## Building and Running
 
-### Compilazione tramite Qt Creator (Consigliato)
-1. Apri **Qt Creator**.
-2. Clicca su **Open File or Project...** e seleziona il file `Agenda++.pro` nella cartella del repository.
-3. Seleziona il Kit di compilazione installato (es. *Desktop Qt 6.x Clang 64bit*).
-4. Premi `Cmd + R` (su macOS) o `Ctrl + R` (su Linux/Windows) per compilare ed eseguire l'applicazione.
+### Prerequisites
 
-### Compilazione da Terminale (macOS / Linux)
-Posizionati nella root del progetto ed esegui:
+- C++17-compatible compiler (`clang++` or `g++`)
+- Qt 5 or Qt 6 (`core`, `gui`, `widgets` modules)
+- `qmake` and `make`, or Qt Creator
+
+### Qt Creator
+
+1. Open `Agenda++.pro` in Qt Creator.
+2. Select a configured Desktop Qt kit.
+3. Build and run the project.
+
+### Command Line
+
+From the repository root:
 
 ```bash
-# 1. Genera il Makefile dal file di progetto Qt
 qmake Agenda++.pro
-
-# 2. Compila i sorgenti
 make
-
-# 3. Avvia l'eseguibile
-./Agenda++
 ```
-## 📄 Note e Licenza
-Distribuito sotto licenza MIT. Il codice sorgente e la documentazione tecnica sono messi a disposizione per scopi didattici e di studio.
+
+Run the compiled binary:
+
+- **Linux:** `./Agenda++`
+- **macOS:** `open Agenda++.app`
+
+To inspect the application with pre-populated data, load `data/test_agenda.json` from the File menu.
+
+## Author and License
+
+- **Author:** Francesco Mazzurana ([GitHub](https://github.com/MaZzU05))
+- **License:** Distributed under the [MIT License](LICENSE).
